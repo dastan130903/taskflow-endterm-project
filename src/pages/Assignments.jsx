@@ -1,0 +1,13 @@
+import {useEffect,useState} from 'react';
+import useDebounce from '../hooks/useDebounce.js';
+import {Link} from 'react-router-dom';
+import useProjects from '../hooks/useProjects.js';
+import {getItemsList} from '../services/service.js';
+export default function Assignments(){const api=useProjects();const [tasks,setTasks]=useState([]);const [taskId,setTaskId]=useState('');const [projectId,setProjectId]=useState('');const [feedback,setFeedback]=useState('');const [error,setError]=useState('');const [search,setSearch]=useState('');const debounced=useDebounce(search,350);
+ async function refresh(){try{const list=await getItemsList({q:debounced,page:1,pageSize:50,sort:'id',order:'desc'});setTasks(list.data);}catch(e){setError(e.message)}}
+ useEffect(()=>{refresh()},[debounced]);
+ async function submit(e){e.preventDefault();setError('');setFeedback('');try{const result=await api.assign(Number(taskId),Number(projectId));setFeedback(`${result.taskName} assigned to ${result.projectName}.`);await refresh();}catch(e){setError(e.message)}}
+ return <><div className="page-heading"><div><div className="eyebrow">BUSINESS FEATURE / THIRD RESOURCE</div><h1>Task assignments<span className="heading-dot">.</span></h1><p>Connect tasks to projects and immediately update stored business data.</p></div><Link className="button outline" to="/projects">Manage projects →</Link></div>
+ {feedback&&<div className="notice success">✓ {feedback}</div>}{(error||api.error)&&<div className="notice error">{error||api.error}</div>}
+ <section className="panel form-panel"><h2>Assign a task to a project</h2><form className="task-form" onSubmit={submit}><div className="form-grid"><label>Find a task<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search task name or ID"/></label><label>Task<select required value={taskId} onChange={e=>setTaskId(e.target.value)}><option value="">Select a task</option>{tasks.map(t=><option key={t.id} value={t.id}>#{t.id} · {t.name}</option>)}</select></label><label>Project<select required value={projectId} onChange={e=>setProjectId(e.target.value)}><option value="">Select a project</option>{api.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div><div className="form-actions"><button className="button primary" disabled={api.busy}>Assign task</button></div></form></section>
+ <section className="panel" style={{padding:24}}><h2>How this operation works</h2><p>The API checks that both records exist, writes the selected project ID into the task, and persists the change. The project task count is updated after the operation.</p><p><Link to="/items">Open tasks to verify the result →</Link></p></section></>}
